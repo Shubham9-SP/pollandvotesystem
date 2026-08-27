@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card p-4">
+            <h3 class="fw-bold mb-4">Edit Poll - {{ poll.title }}</h3>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+
+                <h5 class="mt-3">Choices</h5>
+                {{ formset.management_form }}
+                <div id="choices">
+                    {% for f in formset.forms %}
+                        <div class="choice-row mb-2 d-flex gap-2 align-items-center">
+                            {{ f.id }}
+                            <div class="flex-grow-1">{{ f.choice_text }}</div>
+                            <div>
+                                {{ f.DELETE }}
+                                <label>Delete</label>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="button" id="add-choice" class="btn btn-outline-secondary mb-3">Add Choice</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </form>
+
+            <template id="choice-template">
+                <div class="choice-row mb-2 d-flex gap-2 align-items-center">
+                    <input type="text" name="__name__-choice_text" class="form-control" placeholder="Choice text" required />
+                    <button type="button" class="btn btn-outline-danger remove-choice">Remove</button>
+                </div>
+            </template>
+
+            <script>
+                const addChoiceButton = document.getElementById('add-choice');
+                const choicesContainer = document.getElementById('choices');
+                const totalForms = document.querySelector('[name="form-TOTAL_FORMS"]');
+                const template = document.getElementById('choice-template').content;
+
+                function updateRemoveButtons() {
+                    document.querySelectorAll('.remove-choice').forEach(button => {
+                        button.addEventListener('click', () => {
+                            button.closest('.choice-row').remove();
+                            totalForms.value = document.querySelectorAll('.choice-row').length;
+                        });
+                    });
+                }
+
+                addChoiceButton.addEventListener('click', () => {
+                    const formCount = parseInt(totalForms.value, 10);
+                    if (formCount >= 10) return;
+                    const clone = document.importNode(template, true);
+                    clone.querySelector('input').name = `form-${formCount}-choice_text`;
+                    clone.querySelector('input').id = `id_form-${formCount}-choice_text`;
+                    choicesContainer.appendChild(clone);
+                    totalForms.value = formCount + 1;
+                    updateRemoveButtons();
+                });
+
+                updateRemoveButtons();
+            </script>
+        </div>
+    </div>
+</div>
+{% endblock %}

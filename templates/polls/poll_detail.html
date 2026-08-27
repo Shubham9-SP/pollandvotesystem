@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h3 class="fw-bold mb-1">{{ poll.title }}</h3>
+                    <p class="text-muted mb-0">{{ poll.question }}</p>
+                </div>
+                <span class="badge badge-{{ poll.status }}">{{ poll.status|title }}</span>
+            </div>
+
+            <p class="text-muted">{{ poll.description }}</p>
+            <div class="small text-muted mb-4">Category: {{ poll.category.name }} • Created by {{ poll.created_by.username }}</div>
+
+            {% if user.is_authenticated and not voted and poll.status == 'active' %}
+                <form method="post" action="{% url 'polls:vote' poll.id %}">
+                    {% csrf_token %}
+                    {% for choice in choices %}
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="choice" value="{{ choice.id }}" required>
+                            <label class="form-check-label">{{ choice.choice_text }}</label>
+                        </div>
+                    {% endfor %}
+                    <button class="btn btn-primary mt-3">Submit Vote</button>
+                </form>
+            {% elif voted %}
+                <div class="alert alert-success">You have already voted in this poll.</div>
+            {% else %}
+                <div class="alert alert-info">Login to vote on this poll.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card p-4">
+            <h5 class="fw-bold mb-3">Results</h5>
+            <div class="small text-muted mb-2">Total Votes: {{ poll.total_votes }}</div>
+            <canvas id="resultsChart" width="400" height="240" class="mb-3"></canvas>
+            {% for choice in choices %}
+                {% with vote_count=choice.vote_set.count %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>{{ choice.choice_text }}</span>
+                            <span>{{ vote_count }}</span>
+                        </div>
+                        <div class="progress">
+                            {% if poll.total_votes > 0 %}
+                                <div class="progress-bar" role="progressbar" style="width: {{ vote_count|floatformat:2|floatformat:"2" }}%"></div>
+                            {% else %}
+                                <div class="progress-bar" role="progressbar" style="width:0%"></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endwith %}
+            {% empty %}
+                <div class="text-muted">No results yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const labels = {{ chart_labels|safe }};
+        const data = {{ chart_data|safe }};
+
+        const ctx = document.getElementById('resultsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: [
+                        '#4e73df','#1cc88a','#36b9cc','#f6c23e','#e74a3b','#858796','#5a5c69','#fd7e14'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card p-4">
+
+    <h3>Edit Profile</h3>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <h5>User Info</h5>
+        {{ user_form.as_p }}
+
+        <h5>Profile Info</h5>
+        {{ profile_form.as_p }}
+
+        <button class="btn btn-success">Save Changes</button>
+    </form>
+
+</div>
+
+{% endblock %}
